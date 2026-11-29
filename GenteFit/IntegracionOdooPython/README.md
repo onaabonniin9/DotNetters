@@ -33,7 +33,7 @@ $env:GENTEFIT_ODOO_TIMEOUT_SECONDS = "30"
 ```
 El usuario técnico debe tener permisos de lectura, creación y escritura en Contactos. Para minimizar privilegios, no utilices el usuario administrador habitual.
 
-## Accionrs
+## Acciones
 
 Probar la conexión:
 ```powershell
