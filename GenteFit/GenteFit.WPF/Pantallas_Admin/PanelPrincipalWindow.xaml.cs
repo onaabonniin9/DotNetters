@@ -125,6 +125,12 @@ namespace GenteFit.WPF
                 return;
             }
 
+            if (seccion == "Integración con Odoo")
+            {
+                MostrarVistaAdministracion(new IntegracionOdooAdminWindow(UsuarioActual));
+                return;
+            }
+
             TituloSeccion.Text = seccion;
             SeccionPanel.Visibility = Visibility.Visible;
         }
@@ -373,8 +379,7 @@ namespace GenteFit.WPF
         }
         private void MenuClientesXml_Click(object sender, RoutedEventArgs e)
         {
-            var ventanaXml = new ClientesXmlWindow { Owner = this };
-            ventanaXml.ShowDialog();
+            MostrarVistaAdministracion(new ClientesXmlWindow(UsuarioActual));
         }
         private void MenuCerrarSesion_Click(
             object sender, RoutedEventArgs e)
@@ -399,6 +404,10 @@ namespace GenteFit.WPF
                 monitores.SolicitarInicio += (_, _) => MostrarInicio();
             else if (vista is ReservasListasAdminWindow reservas)
                 reservas.SolicitarInicio += (_, _) => MostrarInicio();
+            else if (vista is ClientesXmlWindow clientesXml)
+                clientesXml.SolicitarInicio += (_, _) => MostrarInicio();
+            else if (vista is IntegracionOdooAdminWindow odoo)
+                odoo.SolicitarInicio += (_, _) => MostrarInicio();
 
             ContenidoSeccion.Content = vista;
             ContenidoSeccion.Visibility = Visibility.Visible;

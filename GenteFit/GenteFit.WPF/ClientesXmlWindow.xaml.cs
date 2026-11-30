@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -13,7 +13,6 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Microsoft.Win32;
 using System.IO;
-using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 using GenteFit.Data;
@@ -27,12 +26,19 @@ namespace GenteFit.WPF
     /// <summary>
     /// Lógica de interacción para ClientesXmlWindow.xaml
     /// </summary>
-    public partial class ClientesXmlWindow : Window
+    public partial class ClientesXmlWindow : UserControl
     {
-        public ClientesXmlWindow()
+        public event EventHandler? SolicitarInicio;
+
+        public ClientesXmlWindow(UsuarioAutenticado usuarioActual)
         {
+            ArgumentNullException.ThrowIfNull(usuarioActual);
+            usuarioActual.ExigirAdministrador();
             InitializeComponent();
         }
+
+        private void Cerrar_Click(object sender, RoutedEventArgs e)
+            => SolicitarInicio?.Invoke(this, EventArgs.Empty);
 
         private async void BtnExportar_Click(object sender, RoutedEventArgs e)
         {
@@ -45,7 +51,7 @@ namespace GenteFit.WPF
                 AddExtension = true
             };
 
-            if (selector.ShowDialog(this) != true)
+            if (selector.ShowDialog(Window.GetWindow(this)) != true)
                 return;
 
             BtnExportar.IsEnabled = false;
@@ -83,26 +89,26 @@ namespace GenteFit.WPF
 
                 documento.Save(selector.FileName);
 
-                MessageBox.Show(this,
+                MessageBox.Show(Window.GetWindow(this),
                     $"Clientes exportados: {clientes.Count}\n\n" +
                     $"Archivo guardado en:\n{selector.FileName}",
                     "Exportación completada");
             }
             catch (Microsoft.Data.SqlClient.SqlException)
             {
-                MessageBox.Show(this, "No se han podido consultar los clientes en SQL Server.");
+                MessageBox.Show(Window.GetWindow(this), "No se han podido consultar los clientes en SQL Server.");
             }
             catch (UnauthorizedAccessException)
             {
-                MessageBox.Show(this, "No tienes permiso para guardar en esa carpeta.");
+                MessageBox.Show(Window.GetWindow(this), "No tienes permiso para guardar en esa carpeta.");
             }
             catch (IOException)
             {
-                MessageBox.Show(this, "No se ha podido escribir el archivo. Comprueba si está en uso.");
+                MessageBox.Show(Window.GetWindow(this), "No se ha podido escribir el archivo. Comprueba si está en uso.");
             }
             catch (ArgumentException)
             {
-                MessageBox.Show(this, "Comprueba la ruta y que los datos contengan caracteres válidos para XML.");
+                MessageBox.Show(Window.GetWindow(this), "Comprueba la ruta y que los datos contengan caracteres válidos para XML.");
             }
             finally
             {
@@ -117,7 +123,7 @@ namespace GenteFit.WPF
                 Filter = "Archivos XML (*.xml)|*.xml"
             };
 
-            if (selector.ShowDialog(this) == true)
+            if (selector.ShowDialog(Window.GetWindow(this)) == true)
             {
                 try
                 {
@@ -188,7 +194,7 @@ namespace GenteFit.WPF
                         }
                     }
 
-                    MessageBox.Show(this,
+                    MessageBox.Show(Window.GetWindow(this),
                         $"Clientes leídos: {clientesXml.Count}\n" +
                         $"Importados correctamente: {importados}\n" +
                         $"Omitidos por DNI repetido o vacío: {omitidos}\n" +
@@ -197,19 +203,19 @@ namespace GenteFit.WPF
                 }
                 catch (XmlException)
                 {
-                    MessageBox.Show(this, "El archivo tiene un formato XML incorrecto.");
+                    MessageBox.Show(Window.GetWindow(this), "El archivo tiene un formato XML incorrecto.");
                 }
                 catch (IOException)
                 {
-                    MessageBox.Show(this, "No se ha podido leer el archivo seleccionado.");
+                    MessageBox.Show(Window.GetWindow(this), "No se ha podido leer el archivo seleccionado.");
                 }
                 catch (UnauthorizedAccessException)
                 {
-                    MessageBox.Show(this, "No tienes permiso para leer este archivo.");
+                    MessageBox.Show(Window.GetWindow(this), "No tienes permiso para leer este archivo.");
                 }
                 catch (Microsoft.Data.SqlClient.SqlException)
                 {
-                    MessageBox.Show(this, "No se han podido consultar los clientes en SQL Server.");
+                    MessageBox.Show(Window.GetWindow(this), "No se han podido consultar los clientes en SQL Server.");
                 }
             }
         }

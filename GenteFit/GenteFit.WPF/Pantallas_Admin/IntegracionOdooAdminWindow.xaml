@@ -1,0 +1,138 @@
+<UserControl x:Class="GenteFit.WPF.IntegracionOdooAdminWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#FBF8F1" FontFamily="Poppins, Segoe UI">
+    <UserControl.Resources>
+        <Style x:Key="Tarjeta" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#C8D8D0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style x:Key="Etiqueta" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#17483D"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,12,0,5"/>
+        </Style>
+        <Style x:Key="Campo" TargetType="TextBox">
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="#C8D8D0"/>
+            <Setter Property="Foreground" Value="#17483D"/>
+        </Style>
+        <Style x:Key="Accion" TargetType="Button">
+            <Setter Property="Background" Value="#17483D"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="MinHeight" Value="40"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fondo" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fondo" Property="Opacity" Value="0.85"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Fondo" Property="Opacity" Value="0.5"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Pestana" TargetType="TabItem">
+            <Setter Property="Foreground" Value="#17483D"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Fondo" Background="#E5EDE8" CornerRadius="8,8,0,0" Padding="{TemplateBinding Padding}" Margin="0,0,4,0">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Fondo" Property="Background" Value="#17483D"/><Setter Property="Foreground" Value="White"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="0,10,0,0">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <ScrollViewer x:Name="ContenidoOperaciones" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel MaxWidth="1050" Margin="0,0,10,0">
+                <TextBlock Text="Integración con Odoo" FontSize="30" FontWeight="Bold" Foreground="#17483D"/>
+                <TextBlock Text="Gestiona el intercambio de clientes entre GenteFit y Odoo." Foreground="#71877F" FontSize="14" Margin="0,5,0,18" TextWrapping="Wrap"/>
+                <Border Style="{StaticResource Tarjeta}">
+                    <DockPanel LastChildFill="True">
+                        <Button DockPanel.Dock="Right" x:Name="ComprobarConexionButton" Content="Comprobar conexión" Style="{StaticResource Accion}" Background="#3C7667" Click="ComprobarConexion_Click" Margin="12,0,0,0"/>
+                        <StackPanel>
+                            <TextBlock Text="Conexión con Odoo" FontWeight="SemiBold" Foreground="#17483D"/>
+                            <TextBlock x:Name="EstadoConexionTextBlock" Text="Sin comprobar" Foreground="#71877F" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <TabControl x:Name="DireccionTabControl" Background="White" BorderBrush="#C8D8D0" Padding="12" Margin="0,0,0,14" ItemContainerStyle="{StaticResource Pestana}">
+                    <TabItem Header="GenteFit → Odoo">
+                        <StackPanel Margin="8">
+                            <TextBlock Text="Exportar clientes a Odoo" FontSize="20" FontWeight="SemiBold" Foreground="#17483D"/>
+                            <TextBlock Text="Genera un lote XML de clientes y envíalo al ERP." Foreground="#71877F" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock Text="Nombre del lote (opcional)" Style="{StaticResource Etiqueta}"/>
+                            <TextBox x:Name="NombreLoteEnvioTextBox" Style="{StaticResource Campo}" AutomationProperties.Name="Nombre del lote de envío"/>
+                            <TextBlock Text="Identificador del lote" Style="{StaticResource Etiqueta}"/>
+                            <TextBox x:Name="IdLoteEnvioTextBox" Style="{StaticResource Campo}" IsReadOnly="True" Background="#F1F4F2" Text="Se asignará al generar el lote"/>
+                            <TextBlock Text="Fichero XML de envío" Style="{StaticResource Etiqueta}"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" x:Name="DestinoEnvioButton" Content="Guardar como…" Style="{StaticResource Accion}" Click="DestinoEnvio_Click" Margin="8,0,0,0"/>
+                                <Button DockPanel.Dock="Right" x:Name="AbrirEnvioButton" Content="Abrir XML…" Style="{StaticResource Accion}" Click="AbrirEnvio_Click" Margin="8,0,0,0"/>
+                                <TextBox x:Name="RutaEnvioTextBox" Style="{StaticResource Campo}" IsReadOnly="True"/>
+                            </DockPanel>
+                            <TextBlock x:Name="CantidadClientesTextBlock" Text="Clientes del lote: —" Foreground="#71877F" Margin="0,12,0,0"/>
+                            <WrapPanel Margin="0,16,0,0">
+                                <Button x:Name="GenerarXmlButton" Content="Generar XML" Style="{StaticResource Accion}" Background="#3C7667" Click="GenerarXml_Click" Margin="0,0,10,6"/>
+                                <Button x:Name="EnviarOdooButton" Content="Enviar a Odoo" Style="{StaticResource Accion}" Click="EnviarOdoo_Click" Margin="0,0,0,6"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Header="Odoo → GenteFit">
+                        <StackPanel Margin="8">
+                            <TextBlock Text="Importar clientes desde Odoo" FontSize="20" FontWeight="SemiBold" Foreground="#17483D"/>
+                            <TextBlock Text="Recupera los datos de contacto de un lote enviado anteriormente." Foreground="#71877F" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock Text="Fichero XML del lote original" Style="{StaticResource Etiqueta}"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" x:Name="AbrirOriginalButton" Content="Abrir XML…" Style="{StaticResource Accion}" Click="AbrirOriginal_Click" Margin="8,0,0,0"/>
+                                <TextBox x:Name="RutaOriginalTextBox" Style="{StaticResource Campo}" IsReadOnly="True"/>
+                            </DockPanel>
+                            <TextBlock Text="Identificador del lote relacionado" Style="{StaticResource Etiqueta}"/>
+                            <TextBox x:Name="IdLoteRelacionadoTextBox" Style="{StaticResource Campo}" IsReadOnly="True" Background="#F1F4F2" Text="Se obtiene del XML original"/>
+                            <TextBlock Text="Nombre del lote de respuesta (opcional)" Style="{StaticResource Etiqueta}"/>
+                            <TextBox x:Name="NombreLoteRespuestaTextBox" Style="{StaticResource Campo}"/>
+                            <TextBlock Text="Fichero XML de respuesta" Style="{StaticResource Etiqueta}"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" x:Name="DestinoRespuestaButton" Content="Guardar como…" Style="{StaticResource Accion}" Click="DestinoRespuesta_Click" Margin="8,0,0,0"/>
+                                <Button DockPanel.Dock="Right" x:Name="AbrirRespuestaButton" Content="Abrir XML…" Style="{StaticResource Accion}" Click="AbrirRespuesta_Click" Margin="8,0,0,0"/>
+                                <TextBox x:Name="RutaRespuestaTextBox" Style="{StaticResource Campo}" IsReadOnly="True"/>
+                            </DockPanel>
+                            <WrapPanel Margin="0,16,0,0">
+                                <Button x:Name="ObtenerXmlOdooButton" Content="Obtener XML de Odoo" Style="{StaticResource Accion}" Background="#3C7667" Click="ObtenerXmlOdoo_Click" Margin="0,0,10,6"/>
+                                <Button x:Name="ImportarGenteFitButton" Content="Importar en GenteFit" Style="{StaticResource Accion}" Click="ImportarGenteFit_Click" Margin="0,0,0,6"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
+                <Border Style="{StaticResource Tarjeta}">
+                    <StackPanel>
+                        <TextBlock Text="Resultado de la operación" FontSize="16" FontWeight="SemiBold" Foreground="#17483D"/>
+                        <TextBlock x:Name="ResultadoTextBlock" Text="Todavía no se ha realizado ninguna operación." Foreground="#71877F" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <Button x:Name="CerrarButton" Grid.Row="1" Content="Cerrar" Margin="0,20,0,0" Style="{StaticResource BotonCerrarAdmin}" Click="Cerrar_Click"/>
+    </Grid>
+</UserControl>
