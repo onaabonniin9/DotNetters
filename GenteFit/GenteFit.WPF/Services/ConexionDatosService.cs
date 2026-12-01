@@ -1,5 +1,4 @@
-﻿
-using GenteFit.Data;
+﻿using GenteFit.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace GenteFit.WPF.Services;
@@ -8,19 +7,10 @@ public class ConexionDatosService
 {
     public async Task<bool> ComprobarConexionAsync()
     {
-        string servidor =
-            Environment.GetEnvironmentVariable("GENTEFIT_SQL_SERVER")
-            ?? @"localhost\SQLEXPRESS";
+        var factory = new GenteFitContextFactory();
 
-        string cadenaConexion =
-            $"Server={servidor};Database=GenteFitDB;" +
-            "Trusted_Connection=True;TrustServerCertificate=True;";
-
-        var opciones = new DbContextOptionsBuilder<GenteFitContext>()
-            .UseSqlServer(cadenaConexion)
-            .Options;
-
-        await using var contexto = new GenteFitContext(opciones);
+        await using var contexto =
+            factory.CreateDbContext(Array.Empty<string>());
 
         return await contexto.Database.CanConnectAsync();
     }

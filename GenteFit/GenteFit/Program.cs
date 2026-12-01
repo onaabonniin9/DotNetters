@@ -3,17 +3,8 @@ using GenteFit.Models;
 using GenteFit.Services;
 using Microsoft.EntityFrameworkCore;
 
-string servidor = Environment.GetEnvironmentVariable("GENTEFIT_SQL_SERVER")
-    ?? @"localhost\SQLEXPRESS";
-
-string cadenaConexion =
-    $"Server={servidor};Database=GenteFitDB;Trusted_Connection=True;TrustServerCertificate=True;";
-
-var opciones = new DbContextOptionsBuilder<GenteFitContext>()
-    .UseSqlServer(cadenaConexion)
-    .Options;
-
-using var contexto = new GenteFitContext(opciones);
+using var contexto =
+    new GenteFitContextFactory().CreateDbContext(args);
 
 bool conectado = contexto.Database.CanConnect();
 
