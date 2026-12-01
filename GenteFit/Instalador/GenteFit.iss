@@ -1,4 +1,4 @@
-[Setup]
+﻿[Setup]
 AppName=GenteFit
 AppVersion=1.0
 DefaultDirName={autopf}\GenteFit
@@ -8,7 +8,7 @@ OutputBaseFilename=GenteFit_Setup
 ChangesEnvironment=yes
 
 [Files]
-Source: "Aplicacion\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs
+Source: "Aplicacion\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "BaseDatos\GenteFit_Inicial.bak"; Flags: dontcopy
 Source: "BaseDatos\RestaurarBase.sql"; Flags: dontcopy
 Source: "BaseDatos\RestaurarBase.ps1"; Flags: dontcopy
@@ -17,27 +17,32 @@ Source: "..\IntegracionOdooPython\requirements.txt"; DestDir: "{app}\Integracion
 Source: "Dependencias\python-3.13.17-amd64.exe"; Flags: dontcopy
 Source: "Dependencias\wheels\*.whl"; DestDir: "{tmp}\GenteFitWheels"; Flags: deleteafterinstall
 Source: "Configuracion\ConfigurarOdoo.ps1"; DestDir: "{app}\Configuracion"; Flags: ignoreversion
+Source: "Odoo\InstalarOdoo.ps1"; DestDir: "{app}\Odoo"; Flags: ignoreversion
+Source: "Odoo\docker-compose.yml"; DestDir: "{app}\Odoo"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\GenteFit"; Filename: "{app}\GenteFit.WPF.exe"
+Name: "{group}\Configurar Odoo local"; Filename: "{win}\System32\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "{code:ParametrosOdooLocal}"; WorkingDir: "{app}\Odoo"; Check: InstalacionOdooLocal
 
 [Run]
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy RemoteSigned -File ""{app}\Configuracion\ConfigurarOdoo.ps1"""; Description: "Configurar la API key de Odoo"; Flags: postinstall skipifsilent runasoriginaluser waituntilterminated
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy RemoteSigned -File ""{app}\Odoo\InstalarOdoo.ps1"" -ServidorExistente"; Description: "Configurar la API key de Odoo"; Flags: postinstall skipifsilent runasoriginaluser waituntilterminated; Check: not InstalacionOdooLocal
 
 [Registry]
 Root: HKLM32; Subkey: "Software\GenteFit"; ValueType: string; ValueName: "Servidor"; ValueData: "{code:ObtenerServidor}"
 Root: HKLM32; Subkey: "Software\GenteFit"; ValueType: string; ValueName: "BaseDatos"; ValueData: "{code:ObtenerBaseDatos}"
-Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: string; ValueName: "GENTEFIT_ODOO_URL"; ValueData: "{code:ObtenerOdooUrl}"
-Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: string; ValueName: "GENTEFIT_ODOO_DATABASE"; ValueData: "{code:ObtenerOdooDatabase}"
-Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: string; ValueName: "GENTEFIT_ODOO_TIMEOUT_SECONDS"; ValueData: "{code:ObtenerOdooTimeout}"
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: string; ValueName: "GENTEFIT_ODOO_URL"; ValueData: "{code:ObtenerOdooUrl}"; Check: not InstalacionOdooLocal
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: string; ValueName: "GENTEFIT_ODOO_DATABASE"; ValueData: "{code:ObtenerOdooDatabase}"; Check: not InstalacionOdooLocal
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: string; ValueName: "GENTEFIT_ODOO_TIMEOUT_SECONDS"; ValueData: "{code:ObtenerOdooTimeout}"; Check: not InstalacionOdooLocal
 
 [Code]
 var
   PaginaBaseDatos: TInputOptionWizardPage;
   PaginaConexion: TInputQueryWizardPage;
   PaginaOdoo: TInputQueryWizardPage;
+  PaginaTipoOdoo: TInputOptionWizardPage;
+  ReinicioOdoo: Boolean;
 
-  function ObtenerServidor(Param: String): String;
+function ObtenerServidor(Param: String): String;
 begin
   Result := Trim(PaginaConexion.Values[0]);
 end;
@@ -49,17 +54,26 @@ end;
 
 function ObtenerOdooUrl(Param: String): String;
 begin
-  Result := Trim(PaginaOdoo.Values[0]);
+  if PaginaTipoOdoo.SelectedValueIndex = 1 then
+    Result := 'http://localhost:8069'
+  else
+    Result := Trim(PaginaOdoo.Values[0]);
 end;
 
 function ObtenerOdooDatabase(Param: String): String;
 begin
-  Result := Trim(PaginaOdoo.Values[1]);
+  if PaginaTipoOdoo.SelectedValueIndex = 1 then
+    Result := 'gentefit'
+  else
+    Result := Trim(PaginaOdoo.Values[1]);
 end;
 
 function ObtenerOdooTimeout(Param: String): String;
 begin
-  Result := Trim(PaginaOdoo.Values[2]);
+  if PaginaTipoOdoo.SelectedValueIndex = 1 then
+    Result := '30'
+  else
+    Result := Trim(PaginaOdoo.Values[2]);
 end;
 
 procedure InitializeWizard;
@@ -86,8 +100,24 @@ begin
 
   PaginaConexion.Values[0] := 'localhost\SQLEXPRESS';
   PaginaConexion.Values[1] := 'GenteFitDB';
-    PaginaOdoo := CreateInputQueryPage(
+
+  PaginaTipoOdoo := CreateInputOptionPage(
     PaginaConexion.ID,
+    'Tipo de instalación de Odoo',
+    'Selecciona cómo deseas configurar Odoo.',
+    'Selecciona una de las siguientes opciones:',
+    True, False);
+
+  PaginaTipoOdoo.Add(
+    'Utilizar un servidor Odoo existente');
+
+  PaginaTipoOdoo.Add(
+    'Instalar y configurar Odoo automáticamente');
+
+  PaginaTipoOdoo.SelectedValueIndex := 0;
+
+  PaginaOdoo := CreateInputQueryPage(
+    PaginaTipoOdoo.ID,
     'Configuración de Odoo',
     'Indica los parámetros de conexión con Odoo.',
     'Introduce los datos del servidor Odoo.');
@@ -99,6 +129,19 @@ begin
   PaginaOdoo.Values[0] := 'http://localhost:8069';
   PaginaOdoo.Values[1] := '';
   PaginaOdoo.Values[2] := '30';
+end;
+
+function InstalacionOdooLocal: Boolean;
+begin
+  Result := PaginaTipoOdoo.SelectedValueIndex = 1;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+
+  if PageID = PaginaOdoo.ID then
+    Result := InstalacionOdooLocal;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
@@ -417,8 +460,54 @@ begin
     'Dependencias de Python instaladas correctamente.';
 end;
 
+function ParametrosOdooLocal(Param: String): String;
+begin
+  Result := '-NoProfile -ExecutionPolicy RemoteSigned -File "' +
+    ExpandConstant('{app}\Odoo\InstalarOdoo.ps1') + '" -DesdeSetup';
+  { Opción de pruebas: reutiliza el proyecto aislado del puerto 8070. }
+  if ExpandConstant('{param:ODOOPRUEBA|0}') = '1' then
+    Result := Result + ' -ModoPrueba';
+end;
+
+procedure ConfigurarOdooLocal;
+var
+  Codigo: Integer;
+  PowerShell: String;
+begin
+  WizardForm.StatusLabel.Caption := 'Preparando Odoo local...';
+  PowerShell := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+  if not ExecAsOriginalUser(PowerShell, ParametrosOdooLocal(''),
+    ExpandConstant('{app}\Odoo'), SW_SHOWNORMAL, ewWaitUntilTerminated, Codigo) then
+  begin
+    MsgBox('GenteFit está instalado, pero no se pudo iniciar la configuración de Odoo. ' +
+      'Usa el acceso Configurar Odoo local del menú Inicio.', mbError, MB_OK);
+    Exit;
+  end;
+
+  if (Codigo = 3010) or (Codigo = 1641) then
+  begin
+    ReinicioOdoo := True;
+    MsgBox('GenteFit está instalado. Para terminar la configuración de Odoo, reinicia Windows. ' +
+      'Si no continúa automáticamente, usa Configurar Odoo local del menú Inicio.', mbInformation, MB_OK);
+  end
+  else if Codigo <> 0 then
+    MsgBox('GenteFit está instalado, pero Odoo no se ha configurado correctamente. ' +
+      'Código: ' + IntToStr(Codigo) + '. Revisa el error y usa Configurar Odoo local del menú Inicio.', mbError, MB_OK)
+  else
+    MsgBox('Odoo se ha configurado correctamente para tu usuario de Windows.', mbInformation, MB_OK);
+end;
+
+function NeedRestart: Boolean;
+begin
+  Result := ReinicioOdoo;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
+  begin
     InstalarPython;
+    if InstalacionOdooLocal then
+      ConfigurarOdooLocal;
+  end;
 end;
